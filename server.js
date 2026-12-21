@@ -45,6 +45,10 @@ db.exec(`
     UNIQUE(image_id, judge_id)
   );
   CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+  CREATE TABLE IF NOT EXISTS leader_sessions (
+    session_id TEXT PRIMARY KEY,
+    last_seen INTEGER NOT NULL
+  );
 `);
 const getSetting = db.prepare('SELECT value FROM settings WHERE key=?');
 const setSetting = db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
@@ -61,6 +65,19 @@ function verifyPin(pin, stored) {
   return crypto.timingSafeEqual(Buffer.from(actual, 'hex'), Buffer.from(expected, 'hex'));
 }
 function currentImageId() { return Number(getSetting.get('current_image_id')?.value || 0) || null; }
+function secondLeaderEnabled() { return getSetting.get('allow_second_leader')?.value === '1'; }
+function cleanLeaderSessions() {
+  // A leader session is considered active while it sends a heartbeat at least once every 45 seconds.
+  db.prepare('DELETE FROM leader_sessions WHERE last_seen < ?').run(Date.now() - 45000);
+}
+function activeLeaderCount() {
+  cleanLeaderSessions();
+  return db.prepare('SELECT COUNT(*) AS n FROM leader_sessions').get().n;
+}
+function touchLeaderSession(sessionId) {
+  db.prepare(`INSERT INTO leader_sessions(session_id,last_seen) VALUES(?,?)
+    ON CONFLICT(session_id) DO UPDATE SET last_seen=excluded.last_seen`).run(sessionId, Date.now());
+}
 function currentImages() { return db.prepare('SELECT id,image_no,original_name,created_at FROM images ORDER BY image_no').all(); }
 function resultForImage(imageId, votes, judgeCount) {
   const pass = votes.filter(v => v.value === 'pass').length;
@@ -89,7 +106,11 @@ function stateFor(user) {
       const imageVotes = votes.filter(v => v.image_id === img.id);
       return { ...img, votes: imageVotes, result: resultForImage(img.id, imageVotes, judges.length) };
     });
-    return { role: 'leader', images, judges, currentImageId: currentId, results };
+    return {
+      role: 'leader', images, judges, currentImageId: currentId, results,
+      allowSecondLeader: secondLeaderEnabled(),
+      activeLeaderCount: activeLeaderCount()
+    };
   }
   return {
     role: 'judge', judgeId: user.judgeId,
@@ -144,8 +165,28 @@ app.post('/api/login/leader', (req, res) => {
   if (!supplied.length || supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
     return res.status(401).json({ error: 'كلمة مرور الليدر غير صحيحة' });
   }
+
+  cleanLeaderSessions();
+  const existingSession = db.prepare('SELECT session_id FROM leader_sessions WHERE session_id=?').get(req.sessionID);
+  const maxLeaders = secondLeaderEnabled() ? 2 : 1;
+  const currentLeaders = activeLeaderCount();
+  if (!existingSession && currentLeaders >= maxLeaders) {
+    return res.status(403).json({
+      error: secondLeaderEnabled()
+        ? 'الحد الأقصى لليدرين قد اكتمل. يوجد ليدران داخل النظام حاليًا.'
+        : 'دخول ليدر واحد فقط مسموح حاليًا. فعّل خيار الليدر الثاني من لوحة التحكم أولًا.'
+    });
+  }
+
   req.session.user = { role: 'leader' };
-  req.session.save(() => res.json({ ok: true, user: req.session.user }));
+  touchLeaderSession(req.sessionID);
+  req.session.save(err => {
+    if (err) {
+      db.prepare('DELETE FROM leader_sessions WHERE session_id=?').run(req.sessionID);
+      return res.status(500).json({ error: 'تعذر حفظ جلسة الدخول، حاول مرة أخرى' });
+    }
+    res.json({ ok: true, user: req.session.user });
+  });
 });
 app.post('/api/login/judge', (req, res) => {
   const judge = db.prepare('SELECT id,name,pin_hash FROM judges WHERE id=?').get(Number(req.body?.judgeId));
@@ -153,8 +194,29 @@ app.post('/api/login/judge', (req, res) => {
   req.session.user = { role: 'judge', judgeId: judge.id, judgeName: judge.name };
   req.session.save(() => res.json({ ok: true, user: req.session.user }));
 });
-app.post('/api/logout', requireAuth, (req, res) => req.session.destroy(() => res.json({ ok: true })));
+app.post('/api/logout', requireAuth, (req, res) => {
+  if (req.session.user?.role === 'leader') {
+    db.prepare('DELETE FROM leader_sessions WHERE session_id=?').run(req.sessionID);
+  }
+  req.session.destroy(() => res.json({ ok: true }));
+});
 app.get('/api/state', requireAuth, (req, res) => res.json(stateFor(req.session.user)));
+app.post('/api/leader/heartbeat', requireLeader, (req, res) => {
+  cleanLeaderSessions();
+  const existingSession = db.prepare('SELECT session_id FROM leader_sessions WHERE session_id=?').get(req.sessionID);
+  const maxLeaders = secondLeaderEnabled() ? 2 : 1;
+  if (!existingSession && activeLeaderCount() >= maxLeaders) {
+    return res.status(403).json({ error: 'انتهت صلاحية دخول الليدر؛ الحد المسموح من جلسات الليدر مكتمل.' });
+  }
+  touchLeaderSession(req.sessionID);
+  res.json({ ok: true });
+});
+app.put('/api/settings/second-leader', requireLeader, (req, res) => {
+  const enabled = req.body?.enabled === true;
+  setSetting.run('allow_second_leader', enabled ? '1' : '0');
+  io.emit('state:changed');
+  res.json({ ok: true, enabled, activeLeaderCount: activeLeaderCount() });
+});
 app.get('/api/judge-list', (_req, res) => res.json(db.prepare('SELECT id,name FROM judges ORDER BY id').all()));
 
 app.post('/api/judges', requireLeader, (req, res) => {
