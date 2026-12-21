@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171923">
+  <title>منصة تقييم الصور</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">ص</div>
+      <div class="brand-copy"><strong>منصة تقييم الصور</strong><span>نظام عرض وتحكيم مباشر</span></div>
+      <div class="topbar-right"><span id="connection" class="connection"><i></i> جاري الاتصال</span><button id="logoutBtn" class="btn btn-ghost hidden">تسجيل الخروج</button></div>
+    </header>
+
+    <main>
+      <section id="loginView" class="login-layout">
+        <div class="login-intro">
+          <span class="eyebrow">PHOTO JUDGING ROOM</span>
+          <h1>كل صورة لها تقييمها<br><em>وكل حكم له خصوصيته.</em></h1>
+          <p>عرض مباشر للصور، تحكم كامل لليدر، وتقييمات مستقلة وسرية لكل حكم.</p>
+          <div class="feature-pills"><span>حتى 50 صورة</span><span>3 أو 4 حكام</span><span>نتائج فورية لليدر</span></div>
+        </div>
+        <div class="login-card">
+          <div class="login-heading"><span class="eyebrow">WELCOME</span><h2>تسجيل الدخول</h2><p>اختر نوع الدخول للمتابعة</p></div>
+          <div class="role-switch"><button class="role-btn active" data-role="leader">الليدر</button><button class="role-btn" data-role="judge">الحكم</button></div>
+          <form id="leaderLogin" class="login-form">
+            <label for="leaderPassword">كلمة مرور الليدر</label>
+            <input id="leaderPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password" required>
+            <button class="btn btn-primary full" type="submit">دخول لوحة التحكم <span>←</span></button>
+          </form>
+          <form id="judgeLogin" class="login-form hidden">
+            <label for="judgeSelect">اسم الحكم</label>
+            <select id="judgeSelect" required><option value="">اختر اسمك</option></select>
+            <label for="judgePin">رمز الدخول</label>
+            <input id="judgePin" type="password" inputmode="numeric" maxlength="8" placeholder="الرمز المخصص لك" required>
+            <button class="btn btn-primary full" type="submit">دخول التقييم <span>←</span></button>
+          </form>
+          <div id="loginError" class="notice error hidden"></div>
+        </div>
+      </section>
+
+      <section id="leaderView" class="hidden">
+        <div class="page-heading"><div><span class="eyebrow">LEADER CONTROL CENTER</span><h1>لوحة تحكم الليدر</h1><p>أنت المتحكم الوحيد في الصور المعروضة وترتيب الانتقال بينها.</p></div><div class="stats-row"><div class="stat"><b id="imageCount">0 / 50</b><span>الصور</span></div><div class="stat"><b id="judgeCount">0 / 4</b><span>الحكام</span></div></div></div>
+        <div class="leader-grid">
+          <section class="panel viewer-panel">
+            <div class="panel-head"><div><span class="eyebrow">LIVE PRESENTATION</span><h2>الصورة المعروضة الآن</h2></div><span id="currentNumber" class="number-chip">لا توجد صورة</span></div>
+            <div id="leaderImageStage" class="image-stage empty-stage"><div class="empty-icon">▧</div><strong>أضف الصور لبدء العرض</strong><span>يمكنك رفع 50 صورة كحد أقصى</span></div>
+            <div class="viewer-controls"><button id="prevBtn" class="btn btn-outline" disabled>→ السابقة</button><div class="slide-position" id="slidePosition">0 / 0</div><button id="nextBtn" class="btn btn-primary" disabled>التالية ←</button></div>
+            <div class="upload-row"><label class="btn btn-dark" for="photoUpload">＋ إضافة صور</label><input id="photoUpload" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden><span>JPG · PNG · WEBP · GIF — حتى 12MB للصورة</span></div>
+            <div id="uploadMessage" class="notice hidden"></div>
+          </section>
+          <aside class="side-column">
+            <section class="panel"><div class="panel-head"><div><span class="eyebrow">JUDGES</span><h2>إدارة الحكام</h2></div><span class="soft-count" id="judgeCountSmall">0/4</span></div>
+              <form id="addJudgeForm" class="add-judge-form"><input id="newJudgeName" placeholder="اسم الحكم" maxlength="40" required><input id="newJudgePin" placeholder="رمز 4–8 أرقام" inputmode="numeric" maxlength="8" required><button class="btn btn-primary" type="submit">إضافة</button></form>
+              <div id="judgeList" class="judge-list"><div class="muted-empty">لم تتم إضافة حكام بعد</div></div>
+              <p class="small-note">رمز كل حكم خاص به. لا يستطيع الحكم مشاهدة تقييمات الآخرين.</p>
+            </section>
+            <section class="panel rules-panel"><span class="eyebrow">SCORING RULE</span><h2>قاعدة الفوز</h2><p>تعتمد النتيجة على أغلبية أصوات الحكام المشاركين، ويمكن تشغيل المسابقة بثلاثة أو أربعة حكام.</p><div class="rule-example"><span class="rule-green">2 من 3 = مجتازة</span><span class="rule-green">3 من 4 = مجتازة</span><span class="rule-amber">2 مقابل 2 = تعادل</span></div></section>
+          </aside>
+        </div>
+        <section class="panel results-panel"><div class="panel-head results-heading"><div><span class="eyebrow">PRIVATE LEADER REPORT</span><h2>نتائج جميع الصور</h2><p>هذه اللوحة خاصة بالليدر وتعرض تقييم كل حكم والنتيجة النهائية.</p></div><button id="refreshBtn" class="btn btn-outline">تحديث النتائج ↻</button></div><div id="resultsTable" class="results-table-wrap"><div class="muted-empty">ستظهر النتائج بعد إضافة الصور والحكام.</div></div></section>
+      </section>
+
+      <section id="judgeView" class="hidden">
+        <div class="page-heading judge-heading"><div><span class="eyebrow">PRIVATE JUDGE ROOM</span><h1>مرحبًا <span id="judgeWelcome"></span></h1><p>قيّم الصورة المعروضة فقط. تقييمك خاص ولا يمكن للحكام الآخرين رؤيته.</p></div><div class="privacy-pill"><span>●</span> تقييم سري</div></div>
+        <section class="panel judge-panel">
+          <div class="panel-head"><div><span class="eyebrow">CURRENT PHOTO</span><h2>الصورة المعروضة من الليدر</h2></div><span id="judgeImageNumber" class="number-chip">بانتظار الليدر</span></div>
+          <div id="judgeImageStage" class="image-stage empty-stage"><div class="empty-icon">◷</div><strong>بانتظار عرض الصورة</strong><span>ستظهر الصورة هنا تلقائيًا عند انتقال الليدر إليها</span></div>
+          <div class="judge-image-tools"><button id="openZoomBtn" class="btn btn-outline" type="button" disabled>⤢ تكبير الصورة</button><span>يمكنك تكبير التفاصيل قبل تسجيل تقييمك</span></div>
+          <div class="judge-vote-area"><div class="vote-prompt">ما تقييمك لهذه الصورة؟</div><div class="vote-buttons"><button id="passBtn" class="vote-btn pass" disabled><span>✓</span><b>مجتاز</b></button><button id="failBtn" class="vote-btn fail" disabled><span>×</span><b>غير مجتاز</b></button></div><div id="myVoteStatus" class="my-vote-status">لم يتم تسجيل تقييمك لهذه الصورة بعد</div></div>
+        </section>
+        <section class="panel my-history"><div class="panel-head"><div><span class="eyebrow">MY PRIVATE RECORD</span><h2>تقييماتي السابقة</h2></div><span class="soft-count">لا يراها سواك</span></div><div id="myHistoryList" class="history-list"><div class="muted-empty">لا توجد تقييمات بعد.</div></div></section>
+      </section>
+    </main>
+    <footer>منصة تقييم الصور <span>•</span> نظام خاص بالليدر والحكام</footer>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+  <div id="imageZoomModal" class="image-zoom-modal hidden" role="dialog" aria-modal="true" aria-label="تكبير الصورة">
+    <div class="zoom-toolbar">
+      <span id="zoomPhotoLabel">معاينة الصورة</span>
+      <div class="zoom-actions">
+        <button id="zoomOutBtn" type="button" aria-label="تصغير">−</button>
+        <span id="zoomLevel">100%</span>
+        <button id="zoomInBtn" type="button" aria-label="تكبير">＋</button>
+        <button id="zoomResetBtn" type="button">الحجم الطبيعي</button>
+        <button id="zoomCloseBtn" class="zoom-close" type="button" aria-label="إغلاق">✕</button>
+      </div>
+    </div>
+    <div id="zoomViewport" class="zoom-viewport"><img id="zoomImage" alt="الصورة المكبرة"></div>
+    <p class="zoom-hint">استخدم + و− أو قرّب إصبعين من بعضهما للتكبير، وافصل بينهما للتصغير. اسحب الصورة بعد تكبيرها.</p>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
