@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171923">
   <title>منصة تقييم الصور</title>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=malath-20261221-3">
 </head>
 <body>
   <div class="app-shell">
@@ -17,26 +17,40 @@
 
     <main>
       <section id="loginView" class="login-layout">
-        <div class="login-intro">
-          <span class="eyebrow">PHOTO JUDGING ROOM</span>
-          <h1>كل صورة لها تقييمها<br><em>وكل حكم له خصوصيته.</em></h1>
-          <p>عرض مباشر للصور، تحكم كامل لليدر، وتقييمات مستقلة وسرية لكل حكم.</p>
-          <div class="feature-pills"><span>حتى 50 صورة</span><span>3 أو 4 حكام</span><span>نتائج فورية لليدر</span></div>
+        <div class="login-brand" aria-label="MALATH ملاذ">
+          <div class="malath-emblem">
+            <svg viewBox="0 0 160 160" aria-hidden="true">
+              <circle cx="80" cy="80" r="68" fill="none" stroke="currentColor" stroke-width="2.2" opacity=".85"/>
+              <circle cx="80" cy="80" r="59" fill="none" stroke="currentColor" stroke-width="1" opacity=".4"/>
+              <path d="M80 112V74M80 89L58 67M80 82L101 59M80 72L72 52M80 72L91 47M80 98L62 87M80 96L98 82" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+              <path d="M58 67C45 67 43 54 54 49C62 46 68 53 67 60M101 59C114 57 117 43 105 39C96 37 91 44 93 51M72 52C61 43 66 30 78 31C87 32 90 41 84 49M91 47C91 33 105 28 112 39" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+              <path d="M62 115H98" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+            </svg>
+          </div>
+          <div class="malath-wordmark">MALATH</div>
+          <div class="malath-arabic">ملاذ</div>
         </div>
-        <div class="login-card">
-          <div class="login-heading"><span class="eyebrow">WELCOME</span><h2>تسجيل الدخول</h2><p>اختر نوع الدخول للمتابعة</p></div>
-          <div class="role-switch"><button class="role-btn active" data-role="leader">الليدر</button><button class="role-btn" data-role="judge">الحكم</button></div>
-          <form id="leaderLogin" class="login-form">
+        <div id="loginActions" class="login-actions">
+          <button class="role-btn leader-role" data-role="leader" type="button" aria-label="الليدر" title="الليدر">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 35h32l-3-20-10 9-3-15-7 15-9-9z" fill="currentColor"/><path d="M10 39h28" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="8" cy="14" r="3" fill="currentColor"/><circle cx="24" cy="8" r="3" fill="currentColor"/><circle cx="40" cy="14" r="3" fill="currentColor"/></svg>
+          </button>
+          <button class="role-btn judge-role" data-role="judge" type="button" aria-label="المقيم" title="المقيم">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="13" r="7" fill="currentColor"/><circle cx="10" cy="18" r="5" fill="currentColor"/><circle cx="38" cy="18" r="5" fill="currentColor"/><path d="M11 39c0-8 5-13 13-13s13 5 13 13v2H11z" fill="currentColor"/><path d="M2 39c0-6 3-10 9-11 3 0 5 1 7 3-3 2-5 5-5 9H2zm44 0c0-6-3-10-9-11-3 0-5 1-7 3 3 2 5 5 5 9h11z" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <div id="loginCard" class="login-card hidden">
+          <button id="loginBackBtn" class="login-back" type="button" aria-label="رجوع">←</button>
+          <form id="leaderLogin" class="login-form hidden">
             <label for="leaderPassword">كلمة مرور الليدر</label>
             <input id="leaderPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password" required>
-            <button class="btn btn-primary full" type="submit">دخول لوحة التحكم <span>←</span></button>
+            <button class="btn btn-primary full" type="submit">دخول لوحة التحكم</button>
           </form>
           <form id="judgeLogin" class="login-form hidden">
-            <label for="judgeSelect">اسم الحكم</label>
+            <label for="judgeSelect">اسم المقيم</label>
             <select id="judgeSelect" required><option value="">اختر اسمك</option></select>
             <label for="judgePin">رمز الدخول</label>
             <input id="judgePin" type="password" inputmode="numeric" maxlength="8" placeholder="الرمز المخصص لك" required>
-            <button class="btn btn-primary full" type="submit">دخول التقييم <span>←</span></button>
+            <button class="btn btn-primary full" type="submit">دخول التقييم</button>
           </form>
           <div id="loginError" class="notice error hidden"></div>
         </div>
@@ -105,6 +119,6 @@
     <p class="zoom-hint">استخدم + و− أو قرّب إصبعين من بعضهما للتكبير، وافصل بينهما للتصغير. اسحب الصورة بعد تكبيرها.</p>
   </div>
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/app.js"></script>
+  <script src="/app.js?v=malath-20261221-3"></script>
 </body>
 </html>

@@ -31,6 +31,14 @@ function showView(view) {
   ['loginView','leaderView','judgeView'].forEach(id => $(id).classList.add('hidden'));
   $(view).classList.remove('hidden');
   $('logoutBtn').classList.toggle('hidden', view === 'loginView');
+  document.body.classList.toggle('login-screen', view === 'loginView');
+  if (view === 'loginView') {
+    $('loginActions').classList.remove('hidden');
+    $('loginCard').classList.add('hidden');
+    $('leaderLogin').classList.add('hidden');
+    $('judgeLogin').classList.add('hidden');
+    $('loginError').classList.add('hidden');
+  }
 }
 function statusBadge(status) {
   const map = {
@@ -131,15 +139,24 @@ function renderJudge() {
   $('myHistoryList').innerHTML = history || '<div class="muted-empty">لا توجد تقييمات بعد.</div>';
 }
 
-$('role-switch');
 document.querySelectorAll('.role-btn').forEach(btn => btn.addEventListener('click', async () => {
   activeRole = btn.dataset.role;
-  document.querySelectorAll('.role-btn').forEach(b => b.classList.toggle('active', b === btn));
+  $('loginActions').classList.add('hidden');
+  $('loginCard').classList.remove('hidden');
   $('leaderLogin').classList.toggle('hidden', activeRole !== 'leader');
   $('judgeLogin').classList.toggle('hidden', activeRole !== 'judge');
   $('loginError').classList.add('hidden');
   if (activeRole === 'judge') await refreshJudgeOptions();
+  const focusTarget = activeRole === 'leader' ? $('leaderPassword') : $('judgeSelect');
+  focusTarget?.focus();
 }));
+$('loginBackBtn').addEventListener('click', () => {
+  $('loginCard').classList.add('hidden');
+  $('loginActions').classList.remove('hidden');
+  $('loginError').classList.add('hidden');
+  $('leaderPassword').value = '';
+  $('judgePin').value = '';
+});
 $('leaderLogin').addEventListener('submit', async e => {
   e.preventDefault(); $('loginError').classList.add('hidden');
   try { const data = await api('/api/login/leader', jsonOptions('POST', { password: $('leaderPassword').value })); await enter(data.user); }
