@@ -100,7 +100,10 @@ function renderLeader() {
   $('nextBtn').disabled = !current || currentIndex >= images.length - 1;
   if (current) $('leaderImageStage').className = 'image-stage';
   else $('leaderImageStage').className = 'image-stage empty-stage';
-  $('leaderImageStage').innerHTML = current ? `<img src="/image/${current.id}" alt="الصورة رقم ${current.image_no}">` : '<div class="empty-icon">▧</div><strong>أضف الصور لبدء العرض</strong><span>يمكنك رفع 50 صورة كحد أقصى</span>';
+  $('leaderImageStage').innerHTML = current
+    ? `<img src="/image/${current.id}" alt="الصورة رقم ${current.image_no}">
+       <button class="photo-delete-btn" type="button" data-delete-current-image="${current.id}" aria-label="حذف الصورة رقم ${current.image_no}" title="حذف هذه الصورة">×</button>`
+    : '<div class="empty-icon">▧</div><strong>أضف الصور لبدء العرض</strong><span>يمكنك رفع 50 صورة كحد أقصى</span>';
   $('judgeList').innerHTML = appState.judges.length ? appState.judges.map(j => `<div class="judge-item"><div class="judge-name"><span class="judge-avatar">${escapeHtml(j.name.slice(0,1))}</span>${escapeHtml(j.name)}</div><div class="judge-actions"><button class="mini-btn" data-reset="${j.id}">تغيير الرمز</button><button class="mini-btn delete" data-delete="${j.id}">حذف</button></div></div>`).join('') : '<div class="muted-empty">لم تتم إضافة حكام بعد</div>';
   renderResults();
 }
@@ -197,6 +200,25 @@ async function moveToIndex(delta) {
 }
 $('prevBtn').addEventListener('click', () => moveToIndex(-1));
 $('nextBtn').addEventListener('click', () => moveToIndex(1));
+
+// Quick delete control on the leader's currently displayed photo.
+$('leaderImageStage').addEventListener('click', async e => {
+  const del = e.target.closest('[data-delete-current-image]');
+  if (!del) return;
+  const imageId = Number(del.dataset.deleteCurrentImage);
+  const image = appState?.images?.find(item => item.id === imageId);
+  if (!image) return;
+  if (!confirm(`هل تريد حذف الصورة رقم ${image.image_no}؟ سيتم حذف تقييمات الحكام لهذه الصورة أيضًا.`)) return;
+  del.disabled = true;
+  try {
+    await api(`/api/images/${imageId}`, { method: 'DELETE' });
+    await refreshState();
+    showToast(`تم حذف الصورة رقم ${image.image_no}`);
+  } catch (err) {
+    del.disabled = false;
+    showToast(err.message);
+  }
+});
 $('resultsTable').addEventListener('click', async e => {
   const del = e.target.closest('[data-delete-image]');
   if (del) { if (!confirm('هل تريد حذف الصورة؟ سيُحذف معها تقييم الحكام لهذه الصورة.')) return; try { await api(`/api/images/${del.dataset.deleteImage}`, { method: 'DELETE' }); await refreshState(); showToast('تم حذف الصورة مع الاحتفاظ بترقيم باقي الصور'); } catch(err) { showToast(err.message); } return; }
