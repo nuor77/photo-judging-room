@@ -1,20 +1,16 @@
+
 services:
   - type: web
     name: photo-judging-room
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm install
     startCommand: npm start
     envVars:
       - key: NODE_VERSION
-        value: 22
-      - key: DATA_DIR
-        value: /var/data
+        value: "22"
       - key: LEADER_PASSWORD
         sync: false
       - key: SESSION_SECRET
         generateValue: true
-    disk:
-      name: photo-judging-data
-      mountPath: /var/data
-      sizeGB: 1
+        
