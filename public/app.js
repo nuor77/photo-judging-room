@@ -4,6 +4,7 @@ let appState = null;
 let socket = null;
 let activeRole = 'leader';
 let toastTimer;
+let leaderHeartbeatTimer = null;
 let zoomScale = 1;
 let zoomX = 0;
 let zoomY = 0;
@@ -56,8 +57,18 @@ async function refreshJudgeOptions() {
 }
 function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 async function enter(user) {
-  me = user; showView(user.role === 'leader' ? 'leaderView' : 'judgeView');
-  connectSocket(); await refreshState();
+  me = user;
+  showView(user.role === 'leader' ? 'leaderView' : 'judgeView');
+  connectSocket();
+  if (leaderHeartbeatTimer) clearInterval(leaderHeartbeatTimer);
+  if (user.role === 'leader') {
+    try { await api('/api/leader/heartbeat', { method: 'POST' }); } catch (err) { showToast(err.message); }
+    leaderHeartbeatTimer = setInterval(async () => {
+      if (me?.role !== 'leader') return;
+      try { await api('/api/leader/heartbeat', { method: 'POST' }); } catch (err) { showToast(err.message); }
+    }, 15000);
+  }
+  await refreshState();
 }
 function render() {
   if (!appState) return;
@@ -70,6 +81,11 @@ function renderLeader() {
   $('imageCount').textContent = `${images.length} / 50`;
   $('judgeCount').textContent = `${appState.judges.length} / 4`;
   $('judgeCountSmall').textContent = `${appState.judges.length}/4`;
+  if ($('allowSecondLeader')) {
+    $('allowSecondLeader').checked = !!appState.allowSecondLeader;
+    $('leaderAccessBadge').textContent = appState.allowSecondLeader ? 'مفعّل' : 'غير مفعّل';
+    $('leaderAccessBadge').classList.toggle('access-enabled', !!appState.allowSecondLeader);
+  }
   $('currentNumber').textContent = current ? `الصورة رقم ${current.image_no}` : 'لا توجد صورة';
   $('slidePosition').textContent = current ? `${currentIndex + 1} / ${images.length}` : `0 / ${images.length}`;
   $('prevBtn').disabled = !current || currentIndex <= 0;
@@ -134,7 +150,14 @@ $('judgeLogin').addEventListener('submit', async e => {
   try { const data = await api('/api/login/judge', jsonOptions('POST', { judgeId: $('judgeSelect').value, pin: $('judgePin').value })); await enter(data.user); }
   catch (err) { $('loginError').textContent = err.message; $('loginError').classList.remove('hidden'); }
 });
-$('logoutBtn').addEventListener('click', async () => { try { await api('/api/logout', { method: 'POST' }); } catch {} if (socket) socket.disconnect(); me = null; appState = null; $('leaderPassword').value = ''; $('judgePin').value = ''; showView('loginView'); refreshJudgeOptions().catch(()=>{}); });
+$('logoutBtn').addEventListener('click', async () => {
+  if (leaderHeartbeatTimer) { clearInterval(leaderHeartbeatTimer); leaderHeartbeatTimer = null; }
+  try { await api('/api/logout', { method: 'POST' }); } catch {}
+  if (socket) socket.disconnect();
+  me = null; appState = null;
+  $('leaderPassword').value = ''; $('judgePin').value = '';
+  showView('loginView'); refreshJudgeOptions().catch(()=>{});
+});
 $('addJudgeForm').addEventListener('submit', async e => {
   e.preventDefault();
   try { await api('/api/judges', jsonOptions('POST', { name: $('newJudgeName').value, pin: $('newJudgePin').value })); $('newJudgeName').value = ''; $('newJudgePin').value = ''; await refreshState(); await refreshJudgeOptions(); showToast('تمت إضافة الحكم'); }
@@ -162,6 +185,17 @@ $('resultsTable').addEventListener('click', async e => {
   if (del) { if (!confirm('هل تريد حذف الصورة؟ سيُحذف معها تقييم الحكام لهذه الصورة.')) return; try { await api(`/api/images/${del.dataset.deleteImage}`, { method: 'DELETE' }); await refreshState(); showToast('تم حذف الصورة مع الاحتفاظ بترقيم باقي الصور'); } catch(err) { showToast(err.message); } return; }
   const btn = e.target.closest('[data-goto]'); if (!btn) return;
   try { await api('/api/current-image', jsonOptions('POST', { imageId: Number(btn.dataset.goto) })); await refreshState(); window.scrollTo({top:0,behavior:'smooth'}); } catch(err) { showToast(err.message); }
+});
+$('allowSecondLeader').addEventListener('change', async e => {
+  const enabled = e.target.checked;
+  try {
+    await api('/api/settings/second-leader', jsonOptions('PUT', { enabled }));
+    showToast(enabled ? 'تم السماح بدخول ليدر ثانٍ بنفس كلمة المرور' : 'تم إيقاف دخول الليدر الثاني');
+    await refreshState();
+  } catch (err) {
+    e.target.checked = !enabled;
+    showToast(err.message);
+  }
 });
 $('refreshBtn').addEventListener('click', refreshState);
 async function vote(value) {
